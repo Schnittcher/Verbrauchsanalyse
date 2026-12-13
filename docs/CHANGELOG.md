@@ -1,5 +1,22 @@
 # Changelog
 
+## 13.12.2026 - Version 1.1
+
+### Neu
+- Verbrauchsquellen: Für die Heizung sind mehrere Wärmemengenzähler möglich, mit eigenen Gruppen (zum Beispiel Haupthaus, Einliegerwohnung, Anbau). Sie teilen den Verbrauch der Heizung in Anteile auf. Der bisherige einzelne Zähler wird übernommen.
+- Top Verbraucher und Verbrauchsfluss: Das Medium Heizung ist wählbar.
+- Verbrauchsquellen: Wasserverbraucher lassen sich als kostenlose eigene Quelle markieren (zum Beispiel Regenwasser). Sie zählen zur Menge, nicht zu den Kosten und nicht zum Hauptzähler.
+- Arbeitszahl: Als Ertrag gilt die Summe aller Wärmemengenzähler der Heizung.
+- Top Verbraucher: Name, Wert und Balken sind zusammen eine größere Bedienfläche. Auf Wunsch blendet eine geöffnete Gruppe die übrigen Einträge ihrer Ebene aus (Einstellung in der Instanz, Standard aus).
+- Top Verbraucher: Schaltfläche zum Neuberechnen in der Kachel. Gesamtverbrauch und Kosten sind kompakter.
+- Alle Kacheln: Größere Beschriftungen und mehr Kontrast bei den Nebentexten.
+- Lastgang: Größere Schrift bei Kennzahlen, Wochentagen, Stunden und Farbskala. Auf dem Smartphone wird die Heatmap seitlich geschoben statt verkleinert.
+
+### Fixes
+- Verbrauchsquellen: In der Verbraucherliste standen Pfad, Archiv und aktueller Wert in der falschen Zeile, wenn die Verbraucher nicht in Pfad-Reihenfolge erfasst waren. Die Liste wird jetzt nur noch in der Anzeige nach Pfad sortiert.
+- Kacheln: Die Schrift der aktiven Schaltflächen bleibt auch auf heller Akzentfarbe lesbar.
+- Verbrauchsquellen: Die Verbraucherliste wächst ab 10 Einträgen mit (bis 30 Zeilen).
+
 ## 12.11.2026 - Version 1.0.2
 
 ### Neu

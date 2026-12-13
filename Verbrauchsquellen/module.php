@@ -72,6 +72,26 @@ class Verbrauchsquellen extends IPSModuleStrict
         $this->RegisterPropertyFloat('HeatingEnergyPerUnit', 0.0);
         $this->RegisterPropertyFloat('HeatingPrice', 0.0);
         $this->RegisterPropertyFloat('HeatingEmissionFactor', 0.0);
+        // Wärmemengenzähler mit Gruppen (Gebäudeteile); HeatingHeatMeterID ist der frühere Einzelzähler, siehe Migrate()
+        $this->RegisterPropertyString('HeatingMeters', '[]');
+        $this->RegisterPropertyString('HeatingGroups', '[]');
+    }
+
+    public function Migrate(string $JSONData): string
+    {
+        //Never delete this line!
+        parent::Migrate($JSONData);
+        // Als Objekt lesen: Ein leeres "attributes" muss ein Objekt bleiben, sonst lädt die Instanz nicht
+        $Data = json_decode($JSONData);
+        $Old = (int) ($Data->configuration->HeatingHeatMeterID ?? 0);
+        $Meters = json_decode((string) ($Data->configuration->HeatingMeters ?? '[]'), true);
+        if ($Old <= 0 || (is_array($Meters) && $Meters !== [])) {
+            // Leerer Text: nichts zu ändern
+            return '';
+        }
+        $Data->configuration->HeatingMeters = json_encode([['VariableID' => $Old, 'Group' => '', 'DisplayName' => '']]);
+        $Data->configuration->HeatingHeatMeterID = 0;
+        return (string) json_encode($Data);
     }
 
     public function ApplyChanges(): void
@@ -155,6 +175,13 @@ class Verbrauchsquellen extends IPSModuleStrict
             $this->setElementProperty($Form['elements'], $Name, 'onChange', "IPS_RequestAction(\$id, 'UpdateInfo', json_encode(['P1' => \$PriceVariableID, 'P2' => \$PriceVariableID2, 'P3' => \$PriceVariableID3, 'M1' => \$PriceFactorMode, 'M2' => \$PriceFactorMode2, 'M3' => \$PriceFactorMode3, 'C' => \$Currency, 'Custom' => \$CurrencyCustom, 'Auto' => \$CurrencyFromPrice]));");
         }
 
+        $HeatGroups = (array) json_decode($this->ReadPropertyString('HeatingGroups'), true);
+        $HeatOptions = [['caption' => $this->Translate('No group'), 'value' => '']];
+        foreach ($HeatGroups as $Group) {
+            $HeatOptions[] = ['caption' => (string) ($Group['Name'] ?? ''), 'value' => (string) ($Group['Name'] ?? '')];
+        }
+        $this->setColumnOptions($Form['elements'], 'HeatingMeters', 'Group', $HeatOptions);
+
         foreach (self::MEDIA as $Medium) {
             $Suffix = $this->suffix($Medium);
             $Config = $this->readConfiguration($Medium);
@@ -163,6 +190,7 @@ class Verbrauchsquellen extends IPSModuleStrict
                 $GroupOptions[] = ['caption' => $Group['Name'], 'value' => $Group['Name']];
             }
             $this->setListValues($Form['elements'], 'Consumers' . $Suffix, $this->decorateConsumers($Config['RawConsumers']));
+            $this->setElementProperty($Form['elements'], 'Consumers' . $Suffix, 'rowCount', max(10, min(30, count($Config['RawConsumers']) + 1)));
             $this->setListValues($Form['elements'], 'Groups' . $Suffix, $Config['RawGroups']);
             $this->setColumnOptions($Form['elements'], 'Consumers' . $Suffix, 'Group', $GroupOptions);
             $this->setColumnOptions($Form['elements'], 'Groups' . $Suffix, 'Parent', $GroupOptions);
@@ -220,10 +248,13 @@ class Verbrauchsquellen extends IPSModuleStrict
             $PerUnit = $this->heatingEnergyPerUnit($Heating, $Unit);
             $Factor = $PerUnit === null ? 0.0 : $this->heatingFactor($Heating) * $PerUnit;
         }
+        $Meters = $Heating !== null ? $Heating['Meters'] : [];
         return [
             'Unit'             => $Unit,
-            'Groups'           => [],
-            'Consumers'        => [],
+            'Groups'           => $Heating !== null ? $Heating['Groups'] : [],
+            'Consumers'        => $Meters,
+            // Die Zähler messen Wärme: Sie verteilen den Verbrauch der Heizungsvariable nach ihren Anteilen
+            'Shares'           => $Meters !== [],
             'MainMeter'        => $Heating !== null ? (int) $Heating['ID'] : 0,
             'PriceID'          => 0,
             'PriceFactorMode'  => 0,
@@ -468,8 +499,6 @@ class Verbrauchsquellen extends IPSModuleStrict
         if ($HeatingID > 0) {
             if (!IPS_VariableExists($HeatingID)) {
                 $Errors[] = 'Die Heizungsvariable existiert nicht';
-            } elseif ($this->ReadPropertyInteger('HeatingHeatMeterID') > 0 && !IPS_VariableExists($this->ReadPropertyInteger('HeatingHeatMeterID'))) {
-                $Errors[] = 'Der Wärmemengenzähler der Heizung existiert nicht';
             } elseif ($this->ReadPropertyFloat('HeatingEnergyPerUnit') < 0 || $this->ReadPropertyFloat('HeatingPrice') < 0) {
                 $Errors[] = 'Heizwert und Preis der Heizung dürfen nicht negativ sein';
             } else {
@@ -478,10 +507,12 @@ class Verbrauchsquellen extends IPSModuleStrict
                     'Carrier'        => self::CARRIERS[$this->ReadPropertyInteger('HeatingCarrier')] ?? '',
                     'EnergyPerUnit'  => $this->ReadPropertyFloat('HeatingEnergyPerUnit'),
                     'Price'          => $this->ReadPropertyFloat('HeatingPrice'),
-                    'HeatMeterID'    => $this->ReadPropertyInteger('HeatingHeatMeterID'),
                     'EmissionFactor' => $this->ReadPropertyFloat('HeatingEmissionFactor'),
                     'Name'           => IPS_GetName($HeatingID)
                 ];
+                $Heating += $this->readHeatMeters($HeatingID, $Errors);
+                $Heating['HeatMeterIDs'] = array_column($Heating['Meters'], 'ID');
+                $Heating['HeatMeterID'] = $Heating['HeatMeterIDs'][0] ?? 0;
             }
         }
 
@@ -523,7 +554,9 @@ class Verbrauchsquellen extends IPSModuleStrict
             $Consumers[$ID] = [
                 'ID'    => $ID,
                 'Group' => $Group,
-                'Name'  => $Name !== '' ? $Name : IPS_GetName($ID)
+                'Name'  => $Name !== '' ? $Name : IPS_GetName($ID),
+                // Eigene Quelle ohne Kosten (Regenwasser): läuft nicht über den Hauptzähler
+                'Free'  => (bool) ($Row['Free'] ?? false)
             ];
         }
 
@@ -539,6 +572,49 @@ class Verbrauchsquellen extends IPSModuleStrict
             'RawConsumers' => $RawConsumers,
             'RawGroups'    => $RawGroups
         ];
+    }
+
+    /**
+     * Wärmemengenzähler und ihre Gruppen. Ohne Liste gilt der frühere Einzelzähler.
+     *
+     * @return array{Meters: array<int, array>, Groups: array<int, array>}
+     */
+    private function readHeatMeters(int $HeatingID, array &$Errors): array
+    {
+        $Groups = [];
+        foreach ((array) json_decode($this->ReadPropertyString('HeatingGroups'), true) as $Row) {
+            $Name = trim((string) ($Row['Name'] ?? ''));
+            if ($Name === '' || isset($Groups[$Name])) {
+                $Errors[] = 'Eine Gruppe der Heizung hat keinen oder keinen eindeutigen Namen';
+                continue;
+            }
+            $Groups[$Name] = ['Name' => $Name, 'Parent' => '', 'Icon' => (string) ($Row['Icon'] ?? ''), 'Color' => (int) ($Row['Color'] ?? -1), 'MeterID' => 0];
+        }
+
+        $Rows = (array) json_decode($this->ReadPropertyString('HeatingMeters'), true);
+        $Old = $this->ReadPropertyInteger('HeatingHeatMeterID');
+        if ($Rows === [] && $Old > 0) {
+            $Rows = [['VariableID' => $Old]];
+        }
+        $Meters = [];
+        foreach ($Rows as $Row) {
+            $ID = (int) ($Row['VariableID'] ?? 0);
+            if ($ID <= 0) {
+                continue;
+            }
+            if (!IPS_VariableExists($ID)) {
+                $Errors[] = 'Ein Wärmemengenzähler der Heizung existiert nicht';
+                continue;
+            }
+            if ($ID === $HeatingID || isset($Meters[$ID])) {
+                $Errors[] = 'Wärmemengenzähler doppelt oder gleich der Heizungsvariable: ' . $ID;
+                continue;
+            }
+            $Group = (string) ($Row['Group'] ?? '');
+            $Name = trim((string) ($Row['DisplayName'] ?? ''));
+            $Meters[$ID] = ['ID' => $ID, 'Group' => isset($Groups[$Group]) ? $Group : '', 'Name' => $Name !== '' ? $Name : IPS_GetName($ID)];
+        }
+        return ['Meters' => array_values($Meters), 'Groups' => array_values($Groups)];
     }
 
     private function configuredUnit(int $Medium): string
@@ -607,7 +683,8 @@ class Verbrauchsquellen extends IPSModuleStrict
     }
 
     /**
-     * Ergänzt die Anzeigespalten (Pfad, Archiv, Wert) und sortiert: Konfigurierte zuerst, danach nach Pfad.
+     * Ergänzt die Anzeigespalten (Pfad, Archiv, Wert). Die Reihenfolge darf sich nicht ändern: Die Konsole ordnet diese
+     * Spalten den gespeicherten Zeilen über den Index zu. Sortiert wird nur in der Anzeige ("sort" im form.json).
      */
     private function decorateConsumers(array $Rows): array
     {
@@ -623,6 +700,9 @@ class Verbrauchsquellen extends IPSModuleStrict
             $Row['Role'] = (string) ($Row['Role'] ?? self::ROLE_CONSUMER);
             $Row['Group'] = (string) ($Row['Group'] ?? '');
             $Row['DisplayName'] = (string) ($Row['DisplayName'] ?? '');
+            if (array_key_exists('Free', $Row)) {
+                $Row['Free'] = (bool) $Row['Free'];
+            }
             $Row['Path'] = $Exists ? IPS_GetLocation($ID) : '-';
             $Row['Archive'] = '-';
             $Row['Value'] = '-';
@@ -637,11 +717,6 @@ class Verbrauchsquellen extends IPSModuleStrict
             }
             $Result[] = $Row;
         }
-        usort($Result, function (array $A, array $B): int
-        {
-            $Active = fn (array $Row): int => $Row['Role'] === self::ROLE_IGNORE ? 1 : 0;
-            return [$Active($A), $A['Path']] <=> [$Active($B), $B['Path']];
-        });
         return $Result;
     }
 

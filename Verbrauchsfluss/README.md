@@ -19,7 +19,7 @@ Die Instanz ist ein Kind der Instanz [Verbrauchsquellen](../Verbrauchsquellen/RE
 
 Feld | Beschreibung
 ------------ | ----------------
-Medium | Welches Medium der [Verbrauchsquellen](../Verbrauchsquellen/README.md) die Instanz auswertet: Strom, Wasser oder Gas. Es muss dort befüllt sein. Standard: Strom.
+Medium | Welches Medium der [Verbrauchsquellen](../Verbrauchsquellen/README.md) die Instanz auswertet: Strom, Wasser, Gas oder Heizung. Es muss dort befüllt sein. Die Heizung zeigt die Anteile der Wärmemengenzähler und ihrer Gruppen am Verbrauch der Heizungsvariable. Standard: Strom.
 Werte der Verbrauchsquellen überschreiben | Mit dem Haken erscheinen die Felder Preis je Einheit und Preisvariable. Sie gelten nur für diese Instanz und ersetzen die Werte aus den [Verbrauchsquellen](../Verbrauchsquellen/README.md), die anderen Werte kommen weiter von dort. So lässt sich dieselbe Auswertung mit anderen Werten nutzen, ohne einen zweiten Splitter anzulegen. Standard: aus.
 Zeitraum beim Start | Heute, Woche, Monat oder Jahr, jeweils bis jetzt. Standard: Monat.
 Kleinere Anteile als "Weitere" zusammenfassen | Anteile unter diesem Prozentsatz des Gesamtverbrauchs werden je Gruppe zu einem Knoten "Weitere" zusammengefasst, sobald es mindestens zwei sind. 0 zeigt alles. Standard: 2 %.

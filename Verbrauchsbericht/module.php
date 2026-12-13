@@ -473,8 +473,9 @@ class Verbrauchsbericht extends IPSModuleStrict
                 $Cost = $this->hourlyPriceCost($ArchiveID, $Config['PriceID'], $Config['MainMeter'], $Info, $Range['start'], $Range['end'], (int) ($Config['PriceFactorMode'] ?? 0));
             }
         }
-        $Cost ??= $Total * (float) $Config['FixedPrice'];
-        $PricePerUnit = $Total > 0 ? $Cost / $Total : 0.0;
+        $Paid = max(0.0, $Total - $Current['free']);
+        $Cost ??= $Paid * (float) $Config['FixedPrice'];
+        $PricePerUnit = $Paid > 0 ? $Cost / $Paid : 0.0;
 
         $Unit = $Config['Unit']['Out'];
         // Emissionsfaktor des Mediums aus den Verbrauchsquellen, 0 = kein CO2 (zum Beispiel bei Wasser)
@@ -726,7 +727,8 @@ class Verbrauchsbericht extends IPSModuleStrict
         $Values = $this->evaluate($Config, $ArchiveID, $Start, $End, 1, $Skipped);
         $Nodes = $this->buildTree('', $Config, $Values);
         $Main = $Config['MainMeter'] > 0 ? ($Values[$Config['MainMeter']] ?? null) : null;
-        return ['nodes' => $Nodes, 'total' => $Main ?? array_sum(array_column($Nodes, 'value'))];
+        $Free = $this->freeAmount($Nodes);
+        return ['nodes' => $Nodes, 'free' => $Free, 'total' => $Main !== null ? $Main + $Free : array_sum(array_column($Nodes, 'value'))];
     }
 
     /**
@@ -741,7 +743,7 @@ class Verbrauchsbericht extends IPSModuleStrict
                 'name'     => $Node['name'],
                 'value'    => $Node['value'],
                 'share'    => $Total > 0 ? $Node['value'] / $Total * 100 : 0.0,
-                'cost'     => $Node['value'] * $PricePerUnit,
+                'cost'     => max(0.0, $Node['value'] - ($Node['free'] ?? 0.0)) * $PricePerUnit,
                 'previous' => $PrevMap[$Node['id']] ?? null
             ];
             $this->collectRows($Node['children'], $Level + 1, $Total, $PricePerUnit, $PrevMap, $Rows);
@@ -1013,7 +1015,7 @@ class Verbrauchsbericht extends IPSModuleStrict
      */
     private function seriesFor(array $Config, int $ArchiveID, int $Period, array $Range): array
     {
-        $IDs = $Config['MainMeter'] > 0 ? [$Config['MainMeter']] : array_keys($Config['Consumers']);
+        $IDs = $this->memberIDs($Config, 'total');
         $Skipped = [];
         $Series = [];
         $Cursor = (new DateTimeImmutable('today'))->setTimestamp($Range['start']);

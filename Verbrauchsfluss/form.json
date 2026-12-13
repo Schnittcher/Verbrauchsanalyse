@@ -17,6 +17,10 @@
                 {
                     "caption": "Gas",
                     "value": 3
+                },
+                {
+                    "caption": "Heating",
+                    "value": 4
                 }
             ]
         },

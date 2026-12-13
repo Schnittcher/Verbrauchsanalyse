@@ -294,7 +294,8 @@ class Verbrauchsfluss extends IPSModuleStrict
         $Nodes = $this->buildTree('', $Config, $Values);
         $Listed = array_sum(array_column($Nodes, 'value'));
         $Main = $Config['MainMeter'] > 0 ? ($Values[$Config['MainMeter']] ?? null) : null;
-        $Total = $Main ?? $Listed;
+        $Free = $this->freeAmount($Nodes);
+        $Total = $Main !== null ? $Main + $Free : $Listed;
 
         // Kosten: je Stunde mit der Preisvariable, sonst mit dem festen Preis
         $Cost = null;
@@ -304,12 +305,13 @@ class Verbrauchsfluss extends IPSModuleStrict
                 $Cost = $this->hourlyPriceCost($ArchiveID, $Config['PriceID'], $Config['MainMeter'], $Info, $Range['start'], $Range['end'], (int) ($Config['PriceFactorMode'] ?? 0));
             }
         }
-        $Cost ??= $Total * (float) $Config['FixedPrice'];
-        $PricePerUnit = $Total > 0 ? $Cost / $Total : 0.0;
+        $Paid = max(0.0, $Total - $Free);
+        $Cost ??= $Paid * (float) $Config['FixedPrice'];
+        $PricePerUnit = $Paid > 0 ? $Cost / $Paid : 0.0;
 
         $Flow = ['nodes' => [], 'links' => []];
         if ($Total > 0) {
-            $this->addNode($Flow, ['id' => 'root', 'name' => $this->Translate('Total'), 'value' => $Total, 'col' => 0, 'color' => '', 'type' => 'root', 'objectId' => (int) $Config['MainMeter']], $PricePerUnit);
+            $this->addNode($Flow, ['id' => 'root', 'name' => $this->Translate('Total'), 'value' => $Total, 'free' => $Free, 'col' => 0, 'color' => '', 'type' => 'root', 'objectId' => (int) $Config['MainMeter']], $PricePerUnit);
             $Children = $Nodes;
             if ($this->ReadPropertyBoolean('IncludeNotRecorded') && $Config['MainMeter'] > 0 && $Total - $Listed > 0.0005) {
                 $Children[] = ['id' => 'unrecorded', 'type' => 'unrecorded', 'name' => $this->Translate('Not recorded'), 'value' => $Total - $Listed, 'children' => []];
@@ -354,11 +356,13 @@ class Verbrauchsfluss extends IPSModuleStrict
             $Values[$ID] = $Power === null ? null : $Power * 1000;
         }
 
+        $Values = $this->applyShares($Config, $Values);
         $Nodes = $this->raiseToChildren($this->buildTree('', $Config, $Values));
         $Listed = array_sum(array_column($Nodes, 'value'));
         $Main = $Config['MainMeter'] > 0 ? ($Values[$Config['MainMeter']] ?? null) : null;
         // Meldet der Hauptzähler weniger als die Geräte zusammen (zum Beispiel ein Zähler ohne neue Werte), gilt die Summe der Geräte
-        $Total = max($Main ?? $Listed, $Listed);
+        $Free = $this->freeAmount($Nodes);
+        $Total = max($Main !== null ? $Main + $Free : $Listed, $Listed);
 
         // Kosten je Stunde bei der jetzigen Leistung: Verbrauch je Stunde in der Basiseinheit mal aktueller Preis
         $Sources = $this->requestSources();
@@ -367,7 +371,7 @@ class Verbrauchsfluss extends IPSModuleStrict
 
         $Flow = ['nodes' => [], 'links' => []];
         if ($Total > 0) {
-            $this->addNode($Flow, ['id' => 'root', 'name' => $this->Translate('Total'), 'value' => $Total, 'col' => 0, 'color' => '', 'type' => 'root', 'objectId' => (int) $Config['MainMeter']], $PricePerUnit);
+            $this->addNode($Flow, ['id' => 'root', 'name' => $this->Translate('Total'), 'value' => $Total, 'free' => $Free, 'col' => 0, 'color' => '', 'type' => 'root', 'objectId' => (int) $Config['MainMeter']], $PricePerUnit);
             $Children = $Nodes;
             if ($this->ReadPropertyBoolean('IncludeNotRecorded') && $Config['MainMeter'] > 0 && $Total - $Listed > 0.5) {
                 $Children[] = ['id' => 'unrecorded', 'type' => 'unrecorded', 'name' => $this->Translate('Not recorded'), 'value' => $Total - $Listed, 'children' => []];
@@ -383,7 +387,7 @@ class Verbrauchsfluss extends IPSModuleStrict
             'costUnit' => $Config['Currency'] . '/h',
             'currency' => $Config['Currency'],
             'total'    => round($Total, 1),
-            'cost'     => round($Total * $PricePerUnit, 3),
+            'cost'     => round(max(0.0, $Total - $Free) * $PricePerUnit, 3),
             'nodes'    => $Flow['nodes'],
             'links'    => $Flow['links'],
             'updated'  => time()
@@ -414,8 +418,9 @@ class Verbrauchsfluss extends IPSModuleStrict
         if (!IPS_VariableExists($ID)) {
             return null;
         }
-        $Info = $this->unitInfoFor($ID, $Config['Unit']);
-        if ($Info['Family'] !== $Config['Unit']['Family']) {
+        $Expected = $this->expectedUnit($Config, $ID);
+        $Info = $this->unitInfoFor($ID, $Expected);
+        if ($Info['Family'] !== $Expected['Family']) {
             return null;
         }
         if ($Info['Kind'] === 'power') {
@@ -452,7 +457,7 @@ class Verbrauchsfluss extends IPSModuleStrict
             'id'       => $Node['id'],
             'name'     => $Node['name'],
             'value'    => round($Node['value'], 3),
-            'cost'     => round($Node['value'] * $PricePerUnit, 2),
+            'cost'     => round(max(0.0, $Node['value'] - ($Node['free'] ?? 0.0)) * $PricePerUnit, 2),
             'col'      => $Node['col'],
             'color'    => $Node['color'],
             'type'     => $Node['type'],
@@ -478,7 +483,7 @@ class Verbrauchsfluss extends IPSModuleStrict
             }
         }
         if (count($Small) >= 2) {
-            $Big[] = ['id' => 'others:' . $ParentId, 'type' => 'others', 'name' => $this->Translate('Others'), 'value' => array_sum(array_column($Small, 'value')), 'children' => []];
+            $Big[] = ['id' => 'others:' . $ParentId, 'type' => 'others', 'name' => $this->Translate('Others'), 'value' => array_sum(array_column($Small, 'value')), 'free' => $this->freeAmount($Small), 'children' => []];
         } else {
             $Big = array_merge($Big, $Small);
         }
@@ -491,6 +496,7 @@ class Verbrauchsfluss extends IPSModuleStrict
                 'id'       => $Child['id'],
                 'name'     => $Child['name'],
                 'value'    => $Child['value'],
+                'free'     => $Child['free'] ?? 0.0,
                 'col'      => $Col,
                 'color'    => $Color,
                 'type'     => $Child['type'],

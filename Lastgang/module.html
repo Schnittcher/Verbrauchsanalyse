@@ -3,7 +3,7 @@
     .lgg {
         --line: color-mix(in srgb, var(--content-color) 14%, transparent);
         --soft: color-mix(in srgb, var(--content-color) 7%, transparent);
-        --muted: color-mix(in srgb, var(--content-color) 60%, transparent);
+        --muted: color-mix(in srgb, var(--content-color) 80%, transparent);
         display: flex;
         flex-direction: column;
         gap: 0.7em;
@@ -70,6 +70,8 @@
         background: var(--accent-color);
         border-color: var(--accent-color);
         color: #fff;
+        /* Auf hellem Akzent schwarz statt weiß */
+        color: oklch(from var(--accent-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
         font-weight: 700;
     }
 
@@ -91,7 +93,7 @@
     }
 
     .lgg-label {
-        font-size: 0.8em;
+        font-size: 1em;
         color: var(--muted);
     }
 
@@ -118,21 +120,30 @@
     }
 
     .lgg-note {
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 
     /* Heatmap: eine Spalte für den Wochentag, dann 24 Stunden */
+    /* Auf schmalen Anzeigen wird die Heatmap nicht gestaucht, sondern seitlich gescrollt, der Wochentag bleibt stehen */
+    .lgg-scroll {
+        overflow-x: auto;
+        padding-bottom: 0.5em;
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, var(--content-color) 30%, transparent) transparent;
+    }
+
     .lgg-grid {
         display: grid;
-        grid-template-columns: 2.6em repeat(24, minmax(0, 1fr));
+        grid-template-columns: 3.2em repeat(24, minmax(0, 1fr));
+        min-width: 38em;
         gap: 2px;
         align-items: stretch;
     }
 
     .lgg-day,
     .lgg-hour {
-        font-size: 0.7em;
+        font-size: 0.95em;
         color: var(--muted);
         display: flex;
         align-items: center;
@@ -140,6 +151,14 @@
 
     .lgg-hour {
         justify-content: center;
+    }
+
+    .lgg-day,
+    .lgg-corner {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--card-color, transparent);
     }
 
     .lgg-day.lgg-now {
@@ -172,7 +191,7 @@
         display: flex;
         align-items: center;
         gap: 0.5em;
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 
@@ -338,7 +357,7 @@
         function buildGrid(data, texts) {
             var grid = el('div', 'lgg-grid');
             var max = data.max > 0 ? data.max : 1;
-            grid.appendChild(el('div'));
+            grid.appendChild(el('div', 'lgg-corner'));
             for (var hour = 0; hour < 24; hour++) {
                 grid.appendChild(el('div', 'lgg-hour', hour % 3 === 0 ? String(hour) : ''));
             }
@@ -386,6 +405,9 @@
                 scope = state.scope;
                 weeks = state.weeks;
             }
+            // Die seitliche Position der Heatmap bleibt beim Neuzeichnen erhalten
+            var scroller = root.querySelector('.lgg-scroll');
+            var left = scroller ? scroller.scrollLeft : 0;
             root.textContent = '';
             var data = state.data;
 
@@ -437,7 +459,10 @@
             cards.appendChild(card(texts.dayTotal, fmt(total, 1) + ' kWh'));
             root.appendChild(cards);
 
-            root.appendChild(buildGrid(data, texts));
+            var scroll = el('div', 'lgg-scroll');
+            scroll.appendChild(buildGrid(data, texts));
+            root.appendChild(scroll);
+            scroll.scrollLeft = left;
 
             var legend = el('div', 'lgg-legend');
             legend.appendChild(el('span', '', '0 W'));

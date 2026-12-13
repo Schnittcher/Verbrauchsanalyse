@@ -46,6 +46,7 @@ trait ConsumptionTree
             'Unit'             => $Sources['Unit'],
             'Groups'           => $Groups,
             'Consumers'        => $Consumers,
+            'Shares'           => (bool) ($Sources['Shares'] ?? false),
             'MainMeter'        => (int) ($Sources['MainMeter'] ?? 0),
             'PriceID'          => (int) ($Sources['PriceID'] ?? 0),
             'PriceFactorMode'  => (int) ($Sources['PriceFactorMode'] ?? 0),
@@ -81,13 +82,41 @@ trait ConsumptionTree
         foreach (array_unique($IDs) as $ID) {
             $Values[$ID] = $this->consumption($Config, $ArchiveID, $ID, $Start, $End, $Level, $Skipped);
         }
+        return $this->applyShares($Config, $Values);
+    }
+
+    /**
+     * Bei der Heizung mit Wärmemengenzählern: Jeder Zähler bekommt seinen Anteil am Verbrauch der Heizungsvariable.
+     * Fehlt ein Wert, gibt es keine Aufteilung, sonst wären die Anteile falsch.
+     */
+    private function applyShares(array $Config, array $Values): array
+    {
+        if (!($Config['Shares'] ?? false)) {
+            return $Values;
+        }
+        $Main = $Values[$Config['MainMeter']] ?? null;
+        $Meters = array_intersect_key($Values, $Config['Consumers']);
+        $Complete = $Main !== null && !in_array(null, $Meters, true);
+        $Sum = array_sum($Meters);
+        foreach ($Meters as $ID => $Value) {
+            $Values[$ID] = $Complete ? ($Sum > 0 ? $Main * $Value / $Sum : 0.0) : null;
+        }
         return $Values;
+    }
+
+    /**
+     * Erwartete Einheit einer Variable: die des Mediums, bei Wärmemengenzählern Energie.
+     */
+    private function expectedUnit(array $Config, int $ID): array
+    {
+        return ($Config['Shares'] ?? false) && isset($Config['Consumers'][$ID]) ? $this->describeUnit('kWh') : $Config['Unit'];
     }
 
     private function consumption(array $Config, int $ArchiveID, int $ID, int $Start, int $End, int $Level, array &$Skipped): ?float
     {
-        $Info = $this->unitInfoFor($ID, $Config['Unit']);
-        if ($Info['Family'] !== $Config['Unit']['Family']) {
+        $Expected = $this->expectedUnit($Config, $ID);
+        $Info = $this->unitInfoFor($ID, $Expected);
+        if ($Info['Family'] !== $Expected['Family']) {
             $Skipped[$ID] = 'unit';
             return null;
         }
@@ -110,10 +139,13 @@ trait ConsumptionTree
             }
             $Children = $this->buildTree($Group['Name'], $Config, $Values);
             $Sum = array_sum(array_column($Children, 'value'));
+            $Free = $this->freeAmount($Children);
             $Meter = $Group['MeterID'] > 0 ? ($Values[$Group['MeterID']] ?? null) : null;
             $Value = $Sum;
             if ($Meter !== null) {
-                $Value = $Meter;
+                // Kostenfreie Quellen laufen nicht über den Gruppenzähler und kommen dazu
+                $Value = $Meter + $Free;
+                $Sum -= $Free;
                 if ($Meter - $Sum > 0.0005) {
                     $Children[] = ['id' => 'rest:' . $Group['Name'], 'type' => 'rest', 'name' => $this->Translate('Rest of group'), 'value' => $Meter - $Sum, 'children' => []];
                 }
@@ -129,19 +161,36 @@ trait ConsumptionTree
                 'objectId' => (int) $Group['MeterID'],
                 'color'    => $Group['Color'] >= 0 ? sprintf('#%06X', $Group['Color']) : '',
                 'value'    => $Value,
+                'free'     => $Free,
                 'children' => $Children
             ];
         }
         foreach ($Config['Consumers'] as $Consumer) {
             $Value = $Values[$Consumer['ID']] ?? null;
             if ($Consumer['Group'] === $Parent && $Value !== null) {
-                $Nodes[] = ['id' => 'v:' . $Consumer['ID'], 'type' => 'var', 'name' => $Consumer['Name'], 'objectId' => (int) $Consumer['ID'], 'value' => $Value, 'children' => []];
+                $Nodes[] = ['id' => 'v:' . $Consumer['ID'], 'type' => 'var', 'name' => $Consumer['Name'], 'objectId' => (int) $Consumer['ID'], 'value' => $Value, 'free' => ($Consumer['Free'] ?? false) ? $Value : 0.0, 'children' => []];
             }
         }
         // Der Rest einer Gruppe steht immer am Ende der Mitglieder, alles andere nach Wert absteigend
         usort($Nodes, fn (array $A, array $B): int => $B['value'] <=> $A['value']);
         usort($Nodes, fn (array $A, array $B): int => ($A['type'] === 'rest') <=> ($B['type'] === 'rest'));
         return $Nodes;
+    }
+
+    /**
+     * Anteil der Knoten, der aus kostenfreien Quellen stammt.
+     */
+    private function freeAmount(array $Nodes): float
+    {
+        return (float) array_sum(array_column($Nodes, 'free'));
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function freeIDs(array $Config): array
+    {
+        return array_map('intval', array_keys(array_filter($Config['Consumers'], fn (array $Consumer): bool => (bool) ($Consumer['Free'] ?? false))));
     }
 
     private function flatten(array $Nodes, array &$Map): void
@@ -161,7 +210,7 @@ trait ConsumptionTree
     private function memberIDs(array $Config, string $Scope): array
     {
         if ($Scope === 'total') {
-            return $Config['MainMeter'] > 0 ? [$Config['MainMeter']] : array_map('intval', array_keys($Config['Consumers']));
+            return $Config['MainMeter'] > 0 ? array_merge([$Config['MainMeter']], $this->freeIDs($Config)) : array_map('intval', array_keys($Config['Consumers']));
         }
         if (str_starts_with($Scope, 'v:')) {
             $ID = (int) substr($Scope, 2);

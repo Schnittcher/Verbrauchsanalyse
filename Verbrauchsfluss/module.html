@@ -3,7 +3,7 @@
     .vfl {
         --line: color-mix(in srgb, var(--content-color) 14%, transparent);
         --soft: color-mix(in srgb, var(--content-color) 7%, transparent);
-        --muted: color-mix(in srgb, var(--content-color) 60%, transparent);
+        --muted: color-mix(in srgb, var(--content-color) 80%, transparent);
         display: flex;
         flex-direction: column;
         gap: 0.7em;
@@ -73,6 +73,8 @@
         background: var(--accent-color);
         border-color: var(--accent-color);
         color: #fff;
+        /* Auf hellem Akzent schwarz statt weiß */
+        color: oklch(from var(--accent-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
         font-weight: 700;
     }
 
@@ -449,7 +451,7 @@
                     label.textContent = name;
                     canvas.appendChild(label);
                     if (two) {
-                        var sub = svg('text', {x: node.x + nodeWidth + 5, y: cy + fontSize * 1.05, 'font-size': fontSize * 0.8, 'class': 'vfl-sub'});
+                        var sub = svg('text', {x: node.x + nodeWidth + 5, y: cy + fontSize * 1.05, 'font-size': fontSize * 0.9, 'class': 'vfl-sub'});
                         var text = fmt(node.value, digits) + ' ' + data.unit;
                         sub.textContent = text.length > maxChars + 4 ? fmt(node.value, digits) : text;
                         canvas.appendChild(sub);

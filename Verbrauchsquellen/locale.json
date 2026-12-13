@@ -1,6 +1,10 @@
 {
     "translations": {
         "de": {
+            "Free (own source)": "Kostenlos (eigene Quelle)",
+            "Heat meters (optional): they measure delivered heat and split the heating consumption into shares. All meters together should cover the whole heat, none behind another.": "Wärmemengenzähler (optional): Sie messen die abgegebene Wärme und teilen den Verbrauch der Heizung in Anteile. Alle Zähler zusammen sollten die ganze Wärme erfassen, keiner hinter einem anderen.",
+            "Heat meters": "Wärmemengenzähler",
+            "Heating groups": "Gruppen der Heizung",
             "Instance is active": "Instanz ist aktiv",
             "Instance is inactive": "Instanz ist inaktiv",
             "Invalid configuration": "Ungültige Konfiguration",

@@ -22,10 +22,11 @@ Die Instanz ist ein Kind der Instanz [Verbrauchsquellen](../Verbrauchsquellen/RE
 
 Feld | Beschreibung
 ------------ | ----------------
-Medium | Welches Medium der [Verbrauchsquellen](../Verbrauchsquellen/README.md) die Instanz auswertet: Strom, Wasser oder Gas. Es muss dort befüllt sein. Standard: Strom.
+Medium | Welches Medium der [Verbrauchsquellen](../Verbrauchsquellen/README.md) die Instanz auswertet: Strom, Wasser, Gas oder Heizung. Es muss dort befüllt sein. Die Heizung zeigt die Anteile der Wärmemengenzähler und ihrer Gruppen am Verbrauch der Heizungsvariable. Standard: Strom.
 Werte der Verbrauchsquellen überschreiben | Mit dem Haken erscheinen die Felder Preis je Einheit, Preisvariable, Bewohner und Wohnfläche. Sie gelten nur für diese Instanz und ersetzen die Werte aus den [Verbrauchsquellen](../Verbrauchsquellen/README.md), die anderen Werte kommen weiter von dort. So lässt sich dieselbe Auswertung mit anderen Werten nutzen, ohne einen zweiten Splitter anzulegen. Standard: aus.
 Einträge in der Rangliste | Anzahl der Einträge der obersten Ebene. Der Rest erscheint als "Sonstige".
-Archivdiagramm bei Klick öffnen | Ein Klick auf das Diagramm der Kachel öffnet den Archivdialog der Quellvariable, siehe Abschnitt Kachel. Standard: an. Ausgeschaltet bleiben die Hinweise beim Überfahren, der Klick tut nichts.
+Archivdiagramm bei Klick öffnen | Ein Klick auf die Zeile eines Geräts in der Kachel öffnet den Archivdialog der Quellvariable, siehe Abschnitt Kachel. Standard: an. Ausgeschaltet bleiben die Hinweise beim Überfahren, der Klick tut nichts.
+Bei geöffneter Gruppe die übrigen Einträge ausblenden | Zeigt in der Kachel nur die geöffnete Gruppe, praktisch bei großen Gruppen auf dem Smartphone. Standard: aus.
 Aktualisierungsintervall | Abstand der Neuberechnung in Minuten. Standard: 5.
 
 "Jetzt berechnen" rechnet sofort neu. Variablen ohne Archiv oder mit anderer Einheitenfamilie werden übersprungen, die Instanz zeigt dann den Status "Einige Variablen sind nicht archiviert und wurden übersprungen". Ist keine aktive Instanz Verbrauchsquellen verbunden, zeigt sie den Status "Es ist keine aktive Instanz Verbrauchsquellen verbunden".
@@ -52,11 +53,11 @@ Alle Variablen sind schreibgeschützt und werden vom Modul berechnet.
 ## 3. Kachel
 Die Instanz erscheint in der Kachel-Visualisierung. Beim Überfahren oder Antippen der Balken erscheint ein Hinweis mit den Werten (auf Touch-Geräten bleibt er bis zum nächsten Tippen).
 
-* Chips für Heute, Woche, Monat und Jahr sowie der Umschalter "% von Gesamt" / "% von Gruppe". Die Auswahl merkt sich der Browser.
+* Chips für Heute, Woche, Monat und Jahr sowie der Umschalter "% von Gesamt" / "% von Gruppe". Die Auswahl merkt sich der Browser. Die Schaltfläche ↻ berechnet sofort neu. Die Schriftfarbe der aktiven Chips passt sich der Akzentfarbe an.
 * Zwei Karten: Gesamtverbrauch mit Pfeil zur Vorperiode und Kosten. Sind Bewohner oder Wohnfläche eingetragen, steht unter dem Gesamtverbrauch auch der Verbrauch je Bewohner und je m².
-* Rangliste der obersten Ebene, Gruppen und Einzelgeräte gemischt. Gruppen klappen per Klick auf, ihr Balken ist nach Mitgliedern segmentiert, der Rest der Gruppe ist grau.
+* Rangliste der obersten Ebene, Gruppen und Einzelgeräte gemischt. Gruppen klappen per Klick auf die ganze Zeile (Name, Wert oder Balken) auf, mit der Einstellung "Übrige Einträge ausblenden" sind die anderen Einträge der Ebene so lange ausgeblendet, ihr Balken ist nach Mitgliedern segmentiert, der Rest der Gruppe ist grau.
 * Letzte Zeile "Nicht erfasst" in Grau.
-* Ein Klick auf einen Balken oder ein Segment eines Gruppenbalkens öffnet den Archivdialog der zugehörigen Variable (Gerät oder Gruppenzähler), in dem sich der ganze Verlauf durchblättern lässt. Auf Touch-Geräten zeigt das erste Tippen den Hinweis, das zweite öffnet den Dialog. In den Einstellungen abschaltbar.
+* Ein Klick auf die Zeile eines Geräts öffnet den Archivdialog der zugehörigen Variable, in dem sich der ganze Verlauf durchblättern lässt. In den Einstellungen abschaltbar.
 
 Die Kachel zeigt die maximierte Ansicht erst ab Symcon 9.1, unter 9.0 bleibt sie leer.
 

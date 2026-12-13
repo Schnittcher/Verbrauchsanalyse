@@ -18,13 +18,13 @@ Zeigt das Verhältnis von Ertrag zu Einsatz zweier Zähler. Der klassische Fall 
 
 ## 1. Konfiguration
 
-Die Instanz ist ein Kind der Instanz [Verbrauchsquellen](../Verbrauchsquellen/README.md) und wird beim Anlegen mit ihr verbunden. Der Einsatz kommt von dort, der Ertrag ist eine eigene Zählervariable oder der Wärmemengenzähler der Heizung dort.
+Die Instanz ist ein Kind der Instanz [Verbrauchsquellen](../Verbrauchsquellen/README.md) und wird beim Anlegen mit ihr verbunden. Der Einsatz kommt von dort, der Ertrag ist eine eigene Zählervariable oder die Summe der Wärmemengenzähler der Heizung dort.
 
 Feld | Beschreibung
 ------------ | ----------------
 Medium | Welches Medium der [Verbrauchsquellen](../Verbrauchsquellen/README.md) die Instanz auswertet: Strom, Wasser, Gas oder Heizung. Es muss dort befüllt sein. Die Heizung ist die Heizungsvariable des Blocks "Heizung" mit ihrer Einheit, ihrem Preis und ihrem Emissionsfaktor. Standard: Strom.
 Einsatz (optional, Standard ist der Hauptzähler der Verbrauchsquellen) | Der Zähler des Einsatzes, bei der Wärmepumpe der Stromzähler. Zähler brauchen die Aggregation "Zähler". Ist das Feld leer, gilt der Wärmemengenzähler aus dem Heizungsblock der Verbrauchsquellen.
-Ertrag (Zähler in kWh, leer = Wärmemengenzähler der Heizung) | Der Zähler des Ertrags in kWh, Wh oder MWh, bei der Wärmepumpe der Wärmemengenzähler. Aggregation "Zähler".
+Ertrag (Zähler in kWh, leer = Summe der Wärmemengenzähler der Heizung) | Der Zähler des Ertrags in kWh, Wh oder MWh, bei der Wärmepumpe der Wärmemengenzähler. Aggregation "Zähler".
 Werte der Verbrauchsquellen überschreiben | Mit dem Haken erscheinen die Felder Quelle und Heizwert des Einsatzes. Ohne Quelle gilt der Hauptzähler des Mediums, bei der Heizung deren Variable. Der Heizwert (kWh je Einheit, zum Beispiel 4,8 für Pellets in kg) rechnet einen Einsatz ohne Energie in kWh um. Ist der Einsatz die Heizung der [Verbrauchsquellen](../Verbrauchsquellen/README.md), gilt deren Heizwert. Standard: aus.
 Darstellung | Arbeitszahl (Ertrag geteilt durch Einsatz, zum Beispiel 3,8) oder Wirkungsgrad in Prozent (zum Beispiel 88 %).
 Archivdiagramm bei Klick öffnen | Ein Klick auf einen Balken der Kachel öffnet den Archivdialog der Einsatzvariable. Standard: an.

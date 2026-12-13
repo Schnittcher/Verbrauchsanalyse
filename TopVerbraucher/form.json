@@ -17,6 +17,10 @@
                 {
                     "caption": "Gas",
                     "value": 3
+                },
+                {
+                    "caption": "Heating",
+                    "value": 4
                 }
             ]
         },
@@ -75,6 +79,11 @@
             "type": "CheckBox",
             "name": "OpenChartOnClick",
             "caption": "Open the archive chart on click"
+        },
+        {
+            "type": "CheckBox",
+            "name": "HideOtherGroups",
+            "caption": "Hide the other entries while a group is open"
         },
         {
             "type": "Button",

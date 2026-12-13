@@ -1,6 +1,7 @@
 {
     "translations": {
         "de": {
+            "Heating": "Heizung",
             "Period shown at the start": "Zeitraum beim Start",
             "Today": "Heute",
             "Week": "Woche",

@@ -23,6 +23,7 @@ class TopVerbraucher extends IPSModuleStrict
 
         $this->RegisterPropertyInteger('TopN', 5);
         $this->RegisterPropertyBoolean('OpenChartOnClick', true);
+        $this->RegisterPropertyBoolean('HideOtherGroups', false);
         $this->RegisterPropertyInteger('UpdateInterval', 5);
 
         $this->RegisterTimer('Calculate', 0, 'TVB_Calculate($_IPS[\'TARGET\']);');
@@ -136,6 +137,7 @@ class TopVerbraucher extends IPSModuleStrict
             'mainId'    => $Config['MainMeter'],
             'currency'  => $Config['Currency'],
             'clickOpen' => $this->ReadPropertyBoolean('OpenChartOnClick'),
+            'focusOpen' => $this->ReadPropertyBoolean('HideOtherGroups'),
             'periods'   => []
         ];
 
@@ -246,13 +248,16 @@ class TopVerbraucher extends IPSModuleStrict
 
         $Main = $Config['MainMeter'] > 0 ? ($Current[$Config['MainMeter']] ?? null) : null;
         $PrevMain = $Config['MainMeter'] > 0 ? ($Previous[$Config['MainMeter']] ?? null) : null;
-        $Total = $Main ?? $Sum;
-        $PrevTotal = $PrevMain ?? $PrevSum;
+        // Kostenfreie Quellen laufen nicht über den Hauptzähler: Sie zählen zur Menge, nicht zu den Kosten
+        $Free = $this->freeAmount($Now);
+        $PrevFree = $this->freeAmount($Before);
+        $Total = $Main !== null ? $Main + $Free : $Sum;
+        $PrevTotal = $PrevMain !== null ? $PrevMain + $PrevFree : $PrevSum;
 
         $Unrecorded = 0.0;
         $Negative = false;
         if ($Main !== null) {
-            $Unrecorded = $Main - $Sum;
+            $Unrecorded = $Total - $Sum;
             if ($Unrecorded < 0) {
                 $Negative = true;
                 $Unrecorded = 0.0;
@@ -271,8 +276,8 @@ class TopVerbraucher extends IPSModuleStrict
         return [
             'total'      => round($Total, 4),
             'prevTotal'  => round($PrevTotal, 4),
-            'cost'       => round($Costs[0] ?? $Total * $Price, 2),
-            'prevCost'   => round($Costs[1] ?? $PrevTotal * $Price, 2),
+            'cost'       => round($Costs[0] ?? max(0.0, $Total - $Free) * $Price, 2),
+            'prevCost'   => round($Costs[1] ?? max(0.0, $PrevTotal - $PrevFree) * $Price, 2),
             'unrecorded' => round($Unrecorded, 4),
             'negative'   => $Negative,
             'nodes'      => $Shown
@@ -335,7 +340,8 @@ class TopVerbraucher extends IPSModuleStrict
             'ofTotal'     => $this->Translate('% of total'),
             'perResident' => $this->Translate('per resident'),
             'perArea'     => $this->Translate('per m²'),
-            'openHint'    => $this->Translate('Click or tap again: open the history'),
+            'openHint'    => $this->Translate('Click: open the history'),
+            'recalculate' => $this->Translate('Recalculate'),
             'ofGroup'     => $this->Translate('% of group'),
             'previous'    => $this->Translate('vs. previous period'),
             'empty'       => $this->Translate('No data yet'),

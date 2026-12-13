@@ -1,6 +1,10 @@
 {
     "translations": {
         "de": {
+            "Hide the other entries while a group is open": "Bei geöffneter Gruppe die übrigen Einträge ausblenden",
+            "Click: open the history": "Klick: Verlauf öffnen",
+            "Recalculate": "Neu berechnen",
+            "Heating": "Heizung",
             "Instance is active": "Instanz ist aktiv",
             "Instance is inactive": "Instanz ist inaktiv",
             "Invalid configuration": "Ungültige Konfiguration",

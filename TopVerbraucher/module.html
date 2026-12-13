@@ -3,7 +3,7 @@
     .tvb {
         --line: color-mix(in srgb, var(--content-color) 14%, transparent);
         --soft: color-mix(in srgb, var(--content-color) 7%, transparent);
-        --muted: color-mix(in srgb, var(--content-color) 60%, transparent);
+        --muted: color-mix(in srgb, var(--content-color) 80%, transparent);
         --up: #e5484d;
         --down: #2fb344;
         display: flex;
@@ -53,32 +53,39 @@
         background: var(--accent-color);
         border-color: var(--accent-color);
         color: #fff;
+        /* Auf hellem Akzent schwarz statt weiß */
+        color: oklch(from var(--accent-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
         font-weight: 700;
+    }
+
+    .tvb-refresh.tvb-busy {
+        opacity: 0.4;
+        cursor: default;
     }
 
     /* Karten brechen bei wenig Breite in weitere Zeilen um, damit nichts abgeschnitten wird */
     .tvb-cards {
         flex: none;
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
-        gap: 0.6em;
+        grid-template-columns: repeat(auto-fit, minmax(8em, 1fr));
+        gap: 0.5em;
     }
 
     .tvb-card {
         background: var(--soft);
-        border-radius: 1em;
-        padding: 0.7em 0.9em;
+        border-radius: 0.8em;
+        padding: 0.35em 0.7em;
         min-width: 0;
         overflow-wrap: anywhere;
     }
 
     .tvb-label {
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 
     .tvb-big {
-        font-size: 1.7em;
+        font-size: 1.3em;
         font-weight: 700;
         line-height: 1.2;
     }
@@ -93,7 +100,7 @@
     }
 
     .tvb-delta {
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 
@@ -149,8 +156,33 @@
         gap: 0.6em;
     }
 
-    .tvb-group > .tvb-line {
+    /* Name, Wert und Balken sind zusammen eine Bedienfläche, groß genug für den Finger */
+    .tvb-hit {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.25em;
+        min-height: 3em;
+        border-radius: 0.4em;
+    }
+
+    .tvb-tap {
         cursor: pointer;
+    }
+
+    .tvb-tap:hover {
+        background: var(--soft);
+    }
+
+    /* Auf Wunsch blendet eine geöffnete Gruppe die übrigen Einträge ihrer Ebene aus */
+    .tvb-focus .tvb-list:has(> .tvb-open) > :not(.tvb-open),
+    .tvb-focus .tvb-children:has(> .tvb-open) > :not(.tvb-open) {
+        display: none;
+    }
+
+    .tvb-arrow {
+        flex: none;
+        color: var(--muted);
     }
 
     .tvb-icon {
@@ -172,7 +204,7 @@
         overflow-wrap: anywhere;
     }
 
-    .tvb-group > .tvb-line .tvb-name {
+    .tvb-group > .tvb-hit .tvb-name {
         font-weight: 700;
     }
 
@@ -235,7 +267,7 @@
     }
 
     .tvb-note {
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 
@@ -267,14 +299,6 @@
         font-weight: 700;
     }
 
-    .tvb-hint {
-        cursor: default;
-    }
-
-    .tvb-action {
-        cursor: pointer;
-    }
-
     .tvb-hint:hover {
         filter: brightness(1.25);
     }
@@ -292,6 +316,7 @@
         var period = 'today';
         var mode = 'total';
         var open = {};
+        var busy = false;
 
         // Der Browser-Speicher kann fehlen oder eine Ausnahme werfen, die Kachel funktioniert auch ohne
         try {
@@ -317,7 +342,6 @@
         // Hinweise zu den Diagrammen: erscheinen sofort beim Überfahren und beim Antippen, auch auf Touch-Geräten
         var tip = null;
         var tipTimer = null;
-        var tipOwner = null;
 
         function showTip(lines, event) {
             if (!tip) {
@@ -344,30 +368,14 @@
             }
         }
 
-        // Mit einer Aktion öffnet ein Klick die Aktion. Auf Touch-Geräten zeigt das erste Tippen nur den Hinweis, das zweite öffnet.
-        function hint(node, linesFn, activate) {
+        // Der Hinweis erscheint beim Überfahren und beim Antippen eines Balkens, geöffnet wird über die ganze Zeile
+        function hint(node, linesFn) {
             node.classList.add('tvb-hint');
-            var pointerType = 'mouse';
-            var wasShown = false;
             ['pointerenter', 'pointermove', 'pointerdown'].forEach(function (name) {
                 node.addEventListener(name, function (event) {
-                    if (name === 'pointerdown') {
-                        pointerType = event.pointerType;
-                        wasShown = tipOwner === node && tip !== null && tip.style.display === 'block';
-                    }
-                    tipOwner = node;
                     showTip(linesFn(), event);
                 });
             });
-            if (activate) {
-                node.classList.add('tvb-action');
-                node.addEventListener('click', function () {
-                    if (pointerType === 'touch' && !wasShown) {
-                        return;
-                    }
-                    activate();
-                });
-            }
             node.addEventListener('pointerleave', function (event) {
                 // Auf Touch-Geräten endet der Zeiger mit dem Loslassen, der Hinweis bleibt dort bis zum nächsten Tippen
                 if (event.pointerType !== 'touch') {
@@ -459,7 +467,12 @@
             line.appendChild(el('span', 'tvb-value', fmt(node.value, data.digits) + ' ' + data.unit));
             var share = mode === 'group' ? node.shareGroup : node.share;
             line.appendChild(el('span', 'tvb-pct', pct(share)));
-            row.appendChild(line);
+            var hit = el('div', 'tvb-hit');
+            if (isGroup) {
+                line.appendChild(el('span', 'tvb-arrow', open[node.id] ? '▾' : '▸'));
+            }
+            hit.appendChild(line);
+            row.appendChild(hit);
 
             var track = el('div', 'tvb-track');
             var bar = el('div', 'tvb-bar');
@@ -474,7 +487,7 @@
                         var lines = [child.name, fmt(child.value, data.digits) + ' ' + data.unit,
                             fmt(child.shareGroup, 0) + ' ' + state.texts.ofGroup, fmt(child.share, 0) + ' ' + state.texts.ofTotal];
                         return openable(child) ? lines.concat([state.texts.openHint]) : lines;
-                    }, openable(child) ? function () { openObject(child.objectId); } : null);
+                    });
                     bar.appendChild(seg);
                 });
             } else {
@@ -484,14 +497,14 @@
                 hint(seg, function () {
                     var lines = [node.name, fmt(node.value, data.digits) + ' ' + data.unit, fmt(node.share, 0) + ' ' + state.texts.ofTotal];
                     return openable(node) ? lines.concat([state.texts.openHint]) : lines;
-                }, openable(node) ? function () { openObject(node.objectId); } : null);
+                });
                 bar.appendChild(seg);
                 if (node.type === 'others') {
                     bar.classList.add('tvb-grey');
                 }
             }
             track.appendChild(bar);
-            row.appendChild(track);
+            hit.appendChild(track);
 
             if (isGroup) {
                 var children = el('div', 'tvb-children');
@@ -499,9 +512,18 @@
                     children.appendChild(buildRow(child, data, color, rowColor));
                 });
                 row.appendChild(children);
-                line.addEventListener('click', function () {
+                hit.classList.add('tvb-tap');
+                hit.addEventListener('click', function () {
                     open[node.id] = !open[node.id];
                     row.classList.toggle('tvb-open', !!open[node.id]);
+                    line.querySelector('.tvb-arrow').textContent = open[node.id] ? '▾' : '▸';
+                    hideTip();
+                });
+            } else if (openable(node)) {
+                hit.classList.add('tvb-tap');
+                hit.addEventListener('click', function () {
+                    hideTip();
+                    openObject(node.objectId);
                 });
             }
             return row;
@@ -514,6 +536,7 @@
             var texts = state.texts;
             var data = state.periods ? state.periods[period] : null;
             root.textContent = '';
+            root.classList.toggle('tvb-focus', state.focusOpen === true);
 
             if (!data) {
                 root.appendChild(el('div', 'tvb-empty', texts.empty));
@@ -552,6 +575,24 @@
                 });
                 modes.appendChild(chip);
             });
+            var refresh = el('button', 'tvb-chip tvb-refresh' + (busy ? ' tvb-busy' : ''), '↻');
+            refresh.type = 'button';
+            refresh.title = texts.recalculate;
+            refresh.setAttribute('aria-label', texts.recalculate);
+            refresh.addEventListener('click', function () {
+                if (busy || typeof requestAction !== 'function') {
+                    return;
+                }
+                busy = true;
+                refresh.classList.add('tvb-busy');
+                requestAction('Calculate', true);
+                // Bleibt die Antwort aus, ist der Knopf trotzdem wieder bedienbar
+                setTimeout(function () {
+                    busy = false;
+                    refresh.classList.remove('tvb-busy');
+                }, 10000);
+            });
+            chips.appendChild(refresh);
             head.appendChild(modes);
             root.appendChild(head);
 
@@ -604,6 +645,7 @@
             } catch (e) {
                 return;
             }
+            busy = false;
             render();
         };
 

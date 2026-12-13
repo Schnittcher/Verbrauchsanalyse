@@ -27,7 +27,7 @@ Aktualisierungsintervall | Alle wie viele Minuten das Profil neu gerechnet wird.
 
 Oben wählst du die Quelle (Gesamtverbrauch, eine Gruppe oder ein Gerät, eingerückt wie in den Verbrauchsquellen) und den Zeitraum. Die Auswahl gilt für diese Instanz und bleibt erhalten.
 
-* **Heatmap:** Jede Zeile ist ein Wochentag, jede Spalte eine Stunde. Je dunkler das Feld, desto höher die mittlere Leistung in dieser Stunde, im Verhältnis zum größten Feld. Ein Hinweis zeigt Wochentag, Stunde und Leistung.
+* **Heatmap:** Jede Zeile ist ein Wochentag, jede Spalte eine Stunde. Je dunkler das Feld, desto höher die mittlere Leistung in dieser Stunde, im Verhältnis zum größten Feld. Ein Hinweis zeigt Wochentag, Stunde und Leistung. Auf schmalen Anzeigen lässt sie sich seitlich schieben, der Wochentag bleibt stehen.
 * **Heute:** Die oberste Zeile zeigt die Stunden des heutigen Tages bis jetzt. Der Hinweis nennt dazu den typischen Wert dieses Wochentags. Die laufende Stunde zählt nicht zum Profil.
 * **Kennzahlen:** Mittlere Leistung über alle Felder, Grundlast (die niedrigste mittlere Leistung einer Stunde über alle Wochentage), Spitzenzeit (das größte Feld) und der mittlere Verbrauch je Tag.
 

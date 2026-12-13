@@ -141,10 +141,88 @@
                     ]
                 },
                 {
-                    "type": "SelectVariable",
-                    "name": "HeatingHeatMeterID",
-                    "caption": "Heat meter of the heating (optional, delivered heat in kWh)",
-                    "width": "383px"
+                    "type": "Label",
+                    "caption": "Heat meters (optional): they measure delivered heat and split the heating consumption into shares. All meters together should cover the whole heat, none behind another."
+                },
+                {
+                    "type": "List",
+                    "name": "HeatingMeters",
+                    "caption": "Heat meters",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Variable",
+                            "name": "VariableID",
+                            "width": "auto",
+                            "add": 0,
+                            "edit": {
+                                "type": "SelectVariable"
+                            }
+                        },
+                        {
+                            "caption": "Group",
+                            "name": "Group",
+                            "width": "200px",
+                            "add": "",
+                            "edit": {
+                                "type": "Select",
+                                "options": [
+                                    {
+                                        "caption": "No group",
+                                        "value": ""
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "caption": "Display name",
+                            "name": "DisplayName",
+                            "width": "200px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "List",
+                    "name": "HeatingGroups",
+                    "caption": "Heating groups",
+                    "rowCount": 4,
+                    "add": true,
+                    "delete": true,
+                    "columns": [
+                        {
+                            "caption": "Name",
+                            "name": "Name",
+                            "width": "auto",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Icon",
+                            "name": "Icon",
+                            "width": "120px",
+                            "add": "",
+                            "edit": {
+                                "type": "ValidationTextBox"
+                            }
+                        },
+                        {
+                            "caption": "Color",
+                            "name": "Color",
+                            "width": "90px",
+                            "add": -1,
+                            "edit": {
+                                "type": "SelectColor"
+                            }
+                        }
+                    ]
                 },
                 {
                     "type": "NumberSpinner",
@@ -280,6 +358,10 @@
                     "name": "Consumers",
                     "caption": "Consumers",
                     "rowCount": 10,
+                    "sort": {
+                        "column": "Path",
+                        "direction": "ascending"
+                    },
                     "add": true,
                     "delete": true,
                     "columns": [
@@ -514,6 +596,10 @@
                     "name": "Consumers2",
                     "caption": "Consumers",
                     "rowCount": 10,
+                    "sort": {
+                        "column": "Path",
+                        "direction": "ascending"
+                    },
                     "add": true,
                     "delete": true,
                     "columns": [
@@ -580,6 +666,15 @@
                                         "value": ""
                                     }
                                 ]
+                            }
+                        },
+                        {
+                            "caption": "Free (own source)",
+                            "name": "Free",
+                            "width": "140px",
+                            "add": false,
+                            "edit": {
+                                "type": "CheckBox"
                             }
                         },
                         {
@@ -756,6 +851,10 @@
                     "name": "Consumers3",
                     "caption": "Consumers",
                     "rowCount": 10,
+                    "sort": {
+                        "column": "Path",
+                        "direction": "ascending"
+                    },
                     "add": true,
                     "delete": true,
                     "columns": [

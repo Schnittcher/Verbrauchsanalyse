@@ -128,6 +128,59 @@ class VerbrauchsquellenTest extends TestCase
         $this->assertNull($this->config($none, 4)['Heating']);
     }
 
+    public function testHeatMetersWithGroupsAreExportedAsShares(): void
+    {
+        $heat = $this->variable();
+        $house = $this->variable();
+        $annex = $this->variable();
+        $id = $this->createInstance([
+            'HeatingVariableID' => $heat,
+            'HeatingGroups'     => json_encode([['Name' => 'House', 'Icon' => '', 'Color' => -1]]),
+            'HeatingMeters'     => json_encode([['VariableID' => $house, 'Group' => 'House', 'DisplayName' => 'Main'], ['VariableID' => $annex, 'Group' => '', 'DisplayName' => 'Annex']])
+        ]);
+
+        $config = $this->config($id, 4);
+
+        $this->assertSame($heat, $config['MainMeter']);
+        $this->assertTrue($config['Shares']);
+        $this->assertSame([$house, $annex], array_column($config['Consumers'], 'ID'));
+        $this->assertSame(['House'], array_column($config['Groups'], 'Name'));
+        $this->assertSame([$house, $annex], $config['Heating']['HeatMeterIDs']);
+    }
+
+    public function testFormerSingleHeatMeterStillCounts(): void
+    {
+        $heat = $this->variable();
+        $meter = $this->variable();
+        $id = $this->createInstance(['HeatingVariableID' => $heat, 'HeatingHeatMeterID' => $meter]);
+
+        $this->assertSame([$meter], $this->config($id, 4)['Heating']['HeatMeterIDs']);
+    }
+
+    public function testMigrationMovesTheSingleHeatMeterIntoTheList(): void
+    {
+        $id = $this->createInstance([]);
+        $migrate = fn (array $Config): string => (new Verbrauchsquellen($id))->Migrate((string) json_encode(['attributes' => new stdClass(), 'configuration' => $Config]));
+
+        $this->assertSame('', $migrate(['HeatingHeatMeterID' => 0]));
+        $this->assertSame('', $migrate([]));
+
+        $result = $migrate(['HeatingHeatMeterID' => 12345, 'HeatingMeters' => '[]']);
+        $this->assertStringContainsString('"attributes":{}', $result);
+        $data = json_decode($result, true);
+        $this->assertSame(0, $data['configuration']['HeatingHeatMeterID']);
+        $this->assertSame(12345, json_decode($data['configuration']['HeatingMeters'], true)[0]['VariableID']);
+    }
+
+    public function testFreeWaterSourceIsMarkedInTheExport(): void
+    {
+        $main = $this->variable();
+        $rain = $this->variable();
+        $id = $this->createInstance(['Consumers2' => json_encode([['VariableID' => $main, 'Role' => 'MainMeter'], ['VariableID' => $rain, 'Role' => 'Consumer', 'Free' => true]])]);
+
+        $this->assertTrue($this->config($id, 2)['Consumers'][0]['Free']);
+    }
+
     public function testHeatingMediumKeepsOtherMediaUntouched(): void
     {
         $power = $this->variable();

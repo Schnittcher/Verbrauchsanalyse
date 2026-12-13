@@ -3,7 +3,7 @@
     .vbr {
         --line: color-mix(in srgb, var(--content-color) 14%, transparent);
         --soft: color-mix(in srgb, var(--content-color) 7%, transparent);
-        --muted: color-mix(in srgb, var(--content-color) 60%, transparent);
+        --muted: color-mix(in srgb, var(--content-color) 80%, transparent);
         --good: #2fb344;
         --bad: #e5484d;
         display: flex;
@@ -74,6 +74,8 @@
         background: var(--accent-color);
         border-color: var(--accent-color);
         color: #fff;
+        /* Auf hellem Akzent schwarz statt weiß */
+        color: oklch(from var(--accent-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
         font-weight: 700;
     }
 
@@ -81,6 +83,8 @@
         background: var(--accent-color);
         border-color: var(--accent-color);
         color: #fff;
+        /* Auf hellem Akzent schwarz statt weiß */
+        color: oklch(from var(--accent-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
         font-weight: 700;
     }
 
@@ -187,7 +191,7 @@
     }
 
     .vbr-note {
-        font-size: 0.75em;
+        font-size: 0.9em;
         color: var(--muted);
     }
 

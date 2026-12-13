@@ -132,24 +132,27 @@ class Arbeitszahl extends IPSModuleStrict
 
         $ArchiveID = $this->getArchiveID();
         $InputID = $this->sourceID($Sources);
-        $OutputID = $this->outputID($Sources);
-        if ($ArchiveID === 0 || !AC_GetLoggingStatus($ArchiveID, $InputID) || !AC_GetLoggingStatus($ArchiveID, $OutputID)) {
+        $OutputIDs = $this->outputIDs($Sources);
+        $Unlogged = $ArchiveID === 0 ? [] : array_filter($OutputIDs, fn (int $ID): bool => !AC_GetLoggingStatus($ArchiveID, $ID));
+        if ($ArchiveID === 0 || !AC_GetLoggingStatus($ArchiveID, $InputID) || $Unlogged !== []) {
             $this->SendDebug(__FUNCTION__, 'Einsatz oder Ertrag nicht archiviert', 0);
             $this->SetStatus(self::STATUS_SOURCE_UNUSABLE);
             return;
         }
 
         $InputInfo = $this->unitInfoFor($InputID, $Sources['Unit']);
-        $OutputInfo = $this->unitInfoFor($OutputID, $this->describeUnit('kWh'));
         // Brennstoffe wie Pellets in kg werden mit dem Heizwert in kWh umgerechnet
         $InputFactor = $InputInfo['Family'] === 'energy' ? 1.0 : $this->inputEnergyPerUnit($Sources, $InputID);
 
         $Percent = $this->ReadPropertyString('Mode') === 'percent';
         $Scale = $Percent ? 100.0 : 1.0;
-        $Measure = function (int $Start, int $End) use ($ArchiveID, $InputID, $OutputID, $InputInfo, $OutputInfo, $InputFactor, $Scale): array
+        $Measure = function (int $Start, int $End) use ($ArchiveID, $InputID, $OutputIDs, $InputInfo, $InputFactor, $Scale): array
         {
             $In = $End > $Start ? $this->consumptionBetween($ArchiveID, $InputID, $InputInfo, $Start, $End, 1) * $InputFactor : 0.0;
-            $Out = $End > $Start ? $this->consumptionBetween($ArchiveID, $OutputID, $OutputInfo, $Start, $End, 1) : 0.0;
+            $Out = 0.0;
+            foreach ($End > $Start ? $OutputIDs : [] as $ID) {
+                $Out += $this->consumptionBetween($ArchiveID, $ID, $this->unitInfoFor($ID, $this->describeUnit('kWh')), $Start, $End, 1);
+            }
             return ['input' => $In, 'output' => $Out, 'ratio' => $In > 0 ? $Out / $In * $Scale : 0.0];
         };
 
@@ -196,7 +199,7 @@ class Arbeitszahl extends IPSModuleStrict
             'periods'   => $Results,
             'months'    => $Months,
             'sourceId'  => $InputID,
-            'outputId'  => $OutputID,
+            'outputId'  => $OutputIDs[0],
             'clickOpen' => $this->ReadPropertyBoolean('OpenChartOnClick')
         ]);
         $this->SetValue('Data', $Json);
@@ -215,12 +218,14 @@ class Arbeitszahl extends IPSModuleStrict
     }
 
     /**
-     * Ertrag: der eigene Zähler der Instanz, sonst der Wärmemengenzähler der Heizung aus den Verbrauchsquellen.
+     * Ertrag: der eigene Zähler der Instanz, sonst alle Wärmemengenzähler der Heizung aus den Verbrauchsquellen.
+     *
+     * @return array<int, int>
      */
-    private function outputID(array $Sources): int
+    private function outputIDs(array $Sources): array
     {
         $Own = $this->ReadPropertyInteger('OutputID');
-        return $Own > 0 ? $Own : (int) ($Sources['Heating']['HeatMeterID'] ?? 0);
+        return $Own > 0 ? [$Own] : array_map('intval', $Sources['Heating']['HeatMeterIDs'] ?? []);
     }
 
     private function validate(array $Sources): string
@@ -232,16 +237,17 @@ class Arbeitszahl extends IPSModuleStrict
         if (!IPS_VariableExists($InputID)) {
             return 'Der Einsatz existiert nicht';
         }
-        $OutputID = $this->outputID($Sources);
-        if ($OutputID === 0) {
+        $OutputIDs = $this->outputIDs($Sources);
+        if ($OutputIDs === []) {
             return 'Kein Ertrag gewählt';
         }
-        if (!IPS_VariableExists($OutputID)) {
-            return 'Der Ertrag existiert nicht';
-        }
-        $OutputInfo = $this->unitInfoFor($OutputID, $this->describeUnit('kWh'));
-        if ($OutputInfo['Family'] !== 'energy') {
-            return 'Der Ertrag muss in kWh, Wh oder MWh gemessen werden';
+        foreach ($OutputIDs as $OutputID) {
+            if (!IPS_VariableExists($OutputID)) {
+                return 'Der Ertrag existiert nicht';
+            }
+            if ($this->unitInfoFor($OutputID, $this->describeUnit('kWh'))['Family'] !== 'energy') {
+                return 'Der Ertrag muss in kWh, Wh oder MWh gemessen werden';
+            }
         }
         $InputInfo = $this->unitInfoFor($InputID, $Sources['Unit']);
         if ($InputInfo['Family'] !== 'energy' && $this->inputEnergyPerUnit($Sources, $InputID) <= 0) {
