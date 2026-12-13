@@ -75,7 +75,7 @@ Wertet den Verbrauch von Strom, Wasser, Gas und Heizung aus dem Archiv aus: Rang
 
 ## 2. Funktionsumfang
 * Auswertung von Zählern (kWh, Wh, m³, l) und Leistungswerten (W, kW) für Strom, Wasser, Gas und Heizung über Heute, Woche, Monat und Jahr
-* Ein Splitter für das ganze Haus: je Medium Verbraucher, Gruppen mit Untergruppen und Gruppenzählern, Preis (fest oder variabel) und Emissionsfaktor (fest oder stündlich), dazu Heizung, Bewohner und Wohnfläche
+* Ein Splitter für das ganze Haus: je Medium Verbraucher, Gruppen mit Untergruppen und Gruppenzählern, Preis (fest oder variabel) und Emissionsfaktor (fest oder stündlich), dazu Heizung (mit mehreren Wärmemengenzählern und Gruppen je Gebäudeteil), Bewohner und Wohnfläche. Wasser aus eigener Quelle, zum Beispiel einem Regenwassertank, lässt sich als kostenlos markieren
 * Jede Auswertung wählt ihr Medium und kann einzelne Werte für sich überschreiben
 * Rangliste der größten Verbraucher, Verbrauchsfluss als Sankey-Diagramm (auch live), Lastgang als Heatmap und Lastspitzen mit Grenzwert
 * Grundlast und Standby-Verbrauch, Gerätewächter für ungewöhnliches Verhalten einzelner Geräte, Leckageerkennung an Wasser- und Gaszählern
@@ -89,7 +89,7 @@ Die einzelnen Funktionen stehen bei den Instanzen unter "Enthaltene Module" und 
 ## 3. Enthaltene Module
 
 * [Verbrauchsquellen](Verbrauchsquellen/README.md)
-  * Splitter mit der gemeinsamen Quellenliste für die Medien Strom, Wasser und Gas: Einheit, Preis, Emissionsfaktor, Verbraucher, Hauptzähler und Gruppen werden hier einmal gepflegt. Dazu kommen die Heizung, die Zahl der Bewohner, die Wohnfläche und die Angabe, ob das Warmwasser mit Strom erwärmt wird.
+  * Splitter mit der gemeinsamen Quellenliste für die Medien Strom, Wasser und Gas: Einheit, Preis, Emissionsfaktor, Verbraucher, Hauptzähler und Gruppen werden hier einmal gepflegt. Dazu kommen die Heizung mit ihren Wärmemengenzählern, die Zahl der Bewohner, die Wohnfläche und die Angabe, ob das Warmwasser mit Strom erwärmt wird.
   * Alle Auswertungen werden mit ihm verbunden, wählen ihr Medium und lesen die Konfiguration von hier.
 * [Top Verbraucher](TopVerbraucher/README.md)
   * Zeigt die größten Verbraucher mit Gruppen, Kosten, Vergleich zur Vorperiode und Verbrauch je Bewohner und je m² in einer Kachel.

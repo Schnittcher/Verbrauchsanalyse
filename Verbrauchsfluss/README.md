@@ -35,7 +35,7 @@ Oben wählst du den Zeitraum: Live, Heute, Woche, Monat, Jahr oder Eigener Zeitr
 
 Darunter stehen Gesamtverbrauch, Kosten und das Diagramm. Beim Überfahren oder Antippen zeigt ein Hinweis Name, Verbrauch, Anteil und Kosten eines Knotens oder Flusses. Die Kachel scrollt, wenn der Platz für das Diagramm nicht reicht.
 
-Rechnung: Der Gesamtverbrauch ist der Hauptzähler, ohne ihn die Summe der obersten Ebene. Gruppen mit Gruppenzähler zeigen dessen Wert und die Differenz zu den Mitgliedern als "Rest der Gruppe", wie in Top Verbraucher. Die Kosten rechnen je Stunde mit der Preisvariable, sonst mit dem festen Preis.
+Rechnung: Der Gesamtverbrauch ist der Hauptzähler, ohne ihn die Summe der obersten Ebene. Kostenlose eigene Wasserquellen (siehe [Verbrauchsquellen](../Verbrauchsquellen/README.md)) kommen zum Hauptzähler dazu und kosten nichts. Gruppen mit Gruppenzähler zeigen dessen Wert und die Differenz zu den Mitgliedern als "Rest der Gruppe", wie in Top Verbraucher. Die Kosten rechnen je Stunde mit der Preisvariable, sonst mit dem festen Preis.
 
 **Live:** Die Live-Ansicht zeigt Leistung in W (bei Volumen l/h), Kosten je Stunde in der Währung der Verbrauchsquellen (zum Beispiel €/h):
 * Leistungsvariablen (W, kW) zählen mit ihrem aktuellen Wert.

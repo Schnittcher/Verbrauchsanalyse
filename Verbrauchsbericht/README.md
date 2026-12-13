@@ -50,7 +50,7 @@ Vorjahr | Vergleich mit derselben Periode im Vorjahr, nicht bei Jahresberichten.
 Hinweis | Steht "Auffällig hoch/niedrig" im Text, wenn die Periode stark vom Durchschnitt abweicht. Standard: an.
 Kennzahlen | Verbrauch je Bewohner und je m², wenn die Verbrauchsquellen Bewohner und Wohnfläche kennen. Standard: aus.
 CO2 | Zeigt das CO2 des Verbrauchs in Text, Kachel, PDF und CSV. Der Emissionsfaktor kommt aus den Verbrauchsquellen (je Medium, für die Heizung im Heizungsblock). Ohne Faktor (zum Beispiel bei Wasser) gibt es kein CO2. Hat das Medium in den Verbrauchsquellen eine Faktor-Variable, zählt jede Stunde mit ihrem Faktor, genau wie in der CO2Bilanz, sonst gilt der feste Faktor. Die CO2-Spalte der Zeilen rechnet mit dem mittleren Faktor des Zeitraums. Standard: an.
-Nicht erfasst | Zeile "Nicht erfasst" gegenüber dem Hauptzähler, nicht bei der Heizung. Standard: an.
+Nicht erfasst | Zeile "Nicht erfasst" gegenüber dem Hauptzähler, nicht bei der Heizung. Standard: an. Kostenlose eigene Wasserquellen (siehe [Verbrauchsquellen](../Verbrauchsquellen/README.md)) zählen zum Gesamtverbrauch, nicht zu den Kosten und nicht zum Hauptzähler. Bei der Heizung mit Wärmemengenzählern zeigt der Bericht deren Anteile.
 Liste | Liste der Verbraucher: keine, Gruppen und Geräte (eingerückt) oder die größten Geräte, nicht bei der Heizung. Standard: Gruppen und Geräte.
 Geräte | Länge der Liste bei den größten Geräten. Standard: 5.
 
